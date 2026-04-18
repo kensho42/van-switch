@@ -1,0 +1,97 @@
+import { fireEvent, getByLabelText, screen } from "@testing-library/dom";
+import van from "vanjs-core";
+import { describe, expect, test, vi } from "vitest";
+
+import { Switch } from "../src";
+
+const mount = (node: Node) => {
+  document.body.append(node);
+  return node;
+};
+
+const checkedInput = (name: string) =>
+  screen.getByLabelText(name) as HTMLInputElement;
+
+describe("Switch", () => {
+  test("updates controlled VanJS state when clicked", () => {
+    const checked = van.state(false);
+    mount(Switch({ checked, label: "Notifications" }));
+
+    fireEvent.click(screen.getByLabelText("Notifications"));
+
+    expect(checked.val).toBe(true);
+  });
+
+  test("reflects parent state updates in the native input", async () => {
+    const checked = van.state(false);
+    mount(Switch({ checked, label: "Billing alerts" }));
+
+    checked.val = true;
+    await Promise.resolve();
+
+    expect(checkedInput("Billing alerts").checked).toBe(true);
+  });
+
+  test("uses defaultChecked for uncontrolled state", () => {
+    mount(Switch({ defaultChecked: true, label: "Online" }));
+
+    expect(checkedInput("Online").checked).toBe(true);
+  });
+
+  test("calls onChange with checked state and event", () => {
+    const onChange = vi.fn();
+    mount(Switch({ label: "Sync", onChange }));
+
+    fireEvent.click(screen.getByLabelText("Sync"));
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange.mock.calls[0][0]).toBe(true);
+    expect(onChange.mock.calls[0][1]).toBeInstanceOf(Event);
+  });
+
+  test("participates in form data only when checked", () => {
+    const form = document.createElement("form");
+    form.append(Switch({ label: "Terms", name: "terms", value: "accepted" }));
+    document.body.append(form);
+
+    expect(new FormData(form).has("terms")).toBe(false);
+
+    fireEvent.click(getByLabelText(form, "Terms"));
+
+    expect(new FormData(form).get("terms")).toBe("accepted");
+  });
+
+  test("does not change when disabled", () => {
+    const checked = van.state(false);
+    mount(Switch({ checked, disabled: true, label: "Locked" }));
+
+    fireEvent.click(screen.getByLabelText("Locked"));
+
+    expect(checked.val).toBe(false);
+    expect(checkedInput("Locked").checked).toBe(false);
+  });
+
+  test("label click toggles the switch", () => {
+    mount(Switch({ label: "Airplane mode" }));
+
+    fireEvent.click(screen.getByText("Airplane mode"));
+
+    expect(checkedInput("Airplane mode").checked).toBe(true);
+  });
+
+  test("wires description to aria-describedby", () => {
+    mount(
+      Switch({
+        label: "Digest",
+        description: "Send a weekly summary.",
+        ariaDescribedBy: "external-help",
+      }),
+    );
+
+    const input = screen.getByLabelText("Digest");
+    const describedBy = input.getAttribute("aria-describedby") ?? "";
+
+    expect(describedBy).toContain("external-help");
+    expect(describedBy).toContain("van-switch-description-");
+  });
+});
