@@ -79,6 +79,13 @@ describe("Switch", () => {
     expect(checkedInput("Airplane mode").checked).toBe(true);
   });
 
+  test("uses wrapping label semantics without a redundant for attribute", () => {
+    const root = mount(Switch({ label: "Wrapped" })) as HTMLLabelElement;
+
+    expect(root.tagName).toBe("LABEL");
+    expect(root.hasAttribute("for")).toBe(false);
+  });
+
   test("wires description to aria-describedby", () => {
     mount(
       Switch({

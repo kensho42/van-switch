@@ -86,7 +86,7 @@ export const Switch = (props: SwitchProps = {}): HTMLLabelElement => {
     props.className,
   ) as string;
 
-  const root = label({ class: rootClass, for: switchId });
+  const root = label({ class: rootClass });
   applyStyle(root, props.style);
 
   const inputAttributes: Props = {
