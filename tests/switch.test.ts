@@ -4,6 +4,8 @@ import { describe, expect, test, vi } from "vitest";
 
 import { Switch } from "../src";
 
+const { div } = van.tags;
+
 const mount = (node: Node) => {
   document.body.append(node);
   return node;
@@ -91,6 +93,42 @@ describe("Switch", () => {
 
     expect(parentClick).not.toHaveBeenCalled();
     expect(checked.val).toBe(true);
+  });
+
+  test("does not bubble input or change events into ancestor handlers", () => {
+    const checked = van.state(false);
+    const parentInput = vi.fn();
+    const parentChange = vi.fn();
+    const parent = document.createElement("div");
+    parent.addEventListener("input", parentInput);
+    parent.addEventListener("change", parentChange);
+    parent.append(Switch({ checked, label: "Edit?" }));
+    mount(parent);
+
+    fireEvent.click(screen.getByText("Edit?"));
+
+    expect(parentInput).not.toHaveBeenCalled();
+    expect(parentChange).not.toHaveBeenCalled();
+    expect(checked.val).toBe(true);
+  });
+
+  test("does not make a parent reactive child subscribe to controlled state", async () => {
+    const checked = van.state(false);
+    let renders = 0;
+    mount(
+      div(() => {
+        renders += 1;
+        return Switch({ checked, label: "Set manually" });
+      }),
+    );
+
+    expect(renders).toBe(1);
+
+    fireEvent.click(screen.getByText("Set manually"));
+    await Promise.resolve();
+
+    expect(checked.val).toBe(true);
+    expect(renders).toBe(1);
   });
 
   test("uses wrapping label semantics without a redundant for attribute", () => {

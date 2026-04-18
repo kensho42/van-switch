@@ -1,6 +1,6 @@
 {
   "name": "van-switch",
-  "version": "0.1.2",
+  "version": "0.1.4",
   "description": "A form-control switch component for VanJS.",
   "license": "MIT",
   "type": "module",

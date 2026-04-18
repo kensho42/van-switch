@@ -55,19 +55,6 @@ const setOptionalAttribute = (
   }
 };
 
-const setBooleanAttribute = (
-  element: HTMLElement,
-  attribute: string,
-  value: boolean,
-) => {
-  if (value) {
-    element.setAttribute(attribute, "");
-    return;
-  }
-
-  element.removeAttribute(attribute);
-};
-
 export const Switch = (props: SwitchProps = {}): HTMLLabelElement => {
   const checked = props.checked ?? van.state(props.defaultChecked ?? false);
   const switchId = props.id ?? makeId("van-switch");
@@ -86,12 +73,16 @@ export const Switch = (props: SwitchProps = {}): HTMLLabelElement => {
     props.className,
   ) as string;
 
-  const root = label({
+  const rootAttributes: Props = {
     class: rootClass,
+    "data-checked": () => String(checked.val),
     onclick: (event: MouseEvent) => {
       event.stopPropagation();
     },
-  });
+  };
+  setOptionalAttribute(rootAttributes, "data-disabled", props.disabled);
+
+  const root = label(rootAttributes);
   applyStyle(root, props.style);
 
   const inputAttributes: Props = {
@@ -99,20 +90,25 @@ export const Switch = (props: SwitchProps = {}): HTMLLabelElement => {
     class: "van-switch__input",
     type: "checkbox",
     role: "switch",
-    checked: checked.val,
+    checked: () => checked.val,
     value: props.value ?? "on",
     onclick: (event: MouseEvent) => {
       event.stopPropagation();
     },
+    oninput: (event: Event) => {
+      event.stopPropagation();
+    },
     onchange: (event: Event) => {
+      event.stopPropagation();
+
       if (props.disabled) {
         controlInput.checked = checked.val;
         return;
       }
 
-      checked.val = controlInput.checked;
-      syncDom();
-      props.onChange?.(checked.val, event);
+      const nextChecked = controlInput.checked;
+      checked.val = nextChecked;
+      props.onChange?.(nextChecked, event);
     },
   };
 
@@ -132,10 +128,13 @@ export const Switch = (props: SwitchProps = {}): HTMLLabelElement => {
   const controlInput = input(inputAttributes) as HTMLInputElement;
 
   const thumb = span({ class: "van-switch__thumb" });
-  const control = span(
-    { class: "van-switch__control", "aria-hidden": "true" },
-    thumb,
-  );
+  const controlAttributes: Props = {
+    class: "van-switch__control",
+    "aria-hidden": "true",
+    "data-checked": () => String(checked.val),
+  };
+  setOptionalAttribute(controlAttributes, "data-disabled", props.disabled);
+  const control = span(controlAttributes, thumb);
 
   root.append(controlInput, control);
 
@@ -164,17 +163,6 @@ export const Switch = (props: SwitchProps = {}): HTMLLabelElement => {
 
     root.append(content);
   }
-
-  const syncDom = () => {
-    controlInput.checked = checked.val;
-    root.dataset.checked = String(checked.val);
-    control.dataset.checked = String(checked.val);
-    setBooleanAttribute(root, "data-disabled", Boolean(props.disabled));
-    setBooleanAttribute(control, "data-disabled", Boolean(props.disabled));
-  };
-
-  van.derive(syncDom);
-  syncDom();
 
   return root;
 };
