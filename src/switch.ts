@@ -86,7 +86,12 @@ export const Switch = (props: SwitchProps = {}): HTMLLabelElement => {
     props.className,
   ) as string;
 
-  const root = label({ class: rootClass });
+  const root = label({
+    class: rootClass,
+    onclick: (event: MouseEvent) => {
+      event.stopPropagation();
+    },
+  });
   applyStyle(root, props.style);
 
   const inputAttributes: Props = {
@@ -96,6 +101,9 @@ export const Switch = (props: SwitchProps = {}): HTMLLabelElement => {
     role: "switch",
     checked: checked.val,
     value: props.value ?? "on",
+    onclick: (event: MouseEvent) => {
+      event.stopPropagation();
+    },
     onchange: (event: Event) => {
       if (props.disabled) {
         controlInput.checked = checked.val;

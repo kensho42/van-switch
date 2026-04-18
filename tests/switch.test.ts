@@ -79,6 +79,20 @@ describe("Switch", () => {
     expect(checkedInput("Airplane mode").checked).toBe(true);
   });
 
+  test("does not bubble clicks into ancestor handlers", () => {
+    const checked = van.state(false);
+    const parentClick = vi.fn();
+    const parent = document.createElement("div");
+    parent.addEventListener("click", parentClick);
+    parent.append(Switch({ checked, label: "Edit?" }));
+    mount(parent);
+
+    fireEvent.click(screen.getByText("Edit?"));
+
+    expect(parentClick).not.toHaveBeenCalled();
+    expect(checked.val).toBe(true);
+  });
+
   test("uses wrapping label semantics without a redundant for attribute", () => {
     const root = mount(Switch({ label: "Wrapped" })) as HTMLLabelElement;
 
